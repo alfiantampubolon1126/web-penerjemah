@@ -34,7 +34,7 @@ translator_lstm_en_id/
    ```bash
    python app.py
    ```
-   Buka `http://127.0.0.1:5000` di peramban. Model pre-trained `Helsinki-NLP/opus-mt-en-id` dan `Helsinki-NLP/opus-mt-id-en` akan diunduh otomatis pada penggunaan pertama.
+  
 
 ## Referensi Utama
 - Hochreiter & Schmidhuber (1997) — Long Short-Term Memory
