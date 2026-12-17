@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="hybrid">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NusaLSTM v2 — Penerjemah Inggris ↔ Indonesia (Modular JS + CSS)</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-mark">WP</div>
+        <div>
+          <h1>Web penerjemah</h1>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="status-pill">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Mode Pratinjau UI</span>
+        </div>
+        <div class="theme-switch" role="group" aria-label="Pilih tema warna">
+          <button type="button" class="theme-btn active" data-set-theme="hybrid">Hybrid</button>
+          <button type="button" class="theme-btn" data-set-theme="dark">Dark</button>
+          <button type="button" class="theme-btn" data-set-theme="light">Light</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div class="left-stack">
+      <section class="card">
+        <div class="workspace-top">
+          <div class="engine-tabs">
+            <button type="button" class="engine-btn active" data-engine="pretrained">
+              Pre-trained OPUS-MT <small style="opacity:.75">(Akurasi Tinggi)</small>
+            </button>
+            <button type="button" class="engine-btn" data-engine="bilstm">
+              BiLSTM + Attention <small style="opacity:.75">(Transparan)</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="lang-bar">
+          <div class="lang-label">
+            <span id="srcLangName">Bahasa Inggris</span>
+            <span class="badge" id="srcCode">EN</span>
+          </div>
+          <button type="button" class="swap-btn" id="swapBtn" title="Tukar arah bahasa">⇄</button>
+          <div class="lang-label">
+            <span class="badge" id="tgtCode">ID</span>
+            <span id="tgtLangName">Bahasa Indonesia</span>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div class="io-pane">
+            <textarea id="inputText" class="io-textarea" placeholder="Ketik kalimat untuk diterjemahkan...">Machine translation helps global communication and learning.</textarea>
+            <div class="pane-footer">
+              <span id="charCount">0 kata • 0 karakter</span>
+              <button type="button" class="icon-btn" id="clearBtn">Bersihkan</button>
+            </div>
+          </div>
+
+          <div class="io-pane">
+            <div id="outputText" class="io-output empty">Hasil terjemahan akan muncul di sini…</div>
+            <div class="pane-footer">
+              <span id="outInfo">Siap menerjemahkan</span>
+              <div class="tool-group">
+                <button type="button" class="icon-btn" id="speakBtn" title="Dengarkan hasil">🔊 Dengarkan</button>
+                <button type="button" class="icon-btn" id="copyBtn" title="Salin hasil">Salin</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <div class="presets" id="presetsBox"></div>
+          <button type="button" class="btn-primary" id="translateBtn">Terjemahkan Sekarang →</button>
+        </div>
+      </section>
+
+      <section class="card card-pad">
+        <div class="card-head">
+          <h3>Visualisasi Attention Alignment &amp; Token Inspector</h3>
+          <span class="badge">Interaktif</span>
+        </div>
+        <p class="card-sub">Klik chip token sumber di bawah atau arahkan kursor ke sel heatmap untuk memeriksa bobot perhatian.</p>
+        <div class="token-row" id="tokenChips"></div>
+        <div class="heatmap-wrap" id="heatmapBox">
+          <span style="font-size:12.5px; color:var(--text-muted);">Tekan <strong>Terjemahkan Sekarang</strong> untuk menampilkan matriks perhatian.</span>
+        </div>
+        <div class="heatmap-tooltip" id="heatmapTooltip"></div>
+      </section>
+
+      <section class="card card-pad">
+        <div class="card-head">
+          <h3>Riwayat Terjemahan</h3>
+          <span style="font-size:11.5px; color:var(--text-muted);">Tersimpan otomatis di browser</span>
+        </div>
+        <div class="history-list" id="historyList">
+          <span style="font-size:12.5px; color:var(--text-muted);">Belum ada riwayat terjemahan.</span>
+        </div>
+      </section>
+    </div>
+
+    <aside class="telemetry-rail">
+      <div class="rail-head">
+        <h2>Jejak Tahapan Pipeline</h2>
+        <span class="latency-pill" id="latencyBadge">0.0 ms</span>
+      </div>
+
+      <div class="pipeline-list" id="pipelineList">
+        <div class="stage-card"><div class="stage-head"><span class="stage-num">1</span><span class="stage-title">Normalisasi &amp; Penanda Arah</span></div><div class="stage-body">Menunggu masukan pengguna…</div></div>
+        <div class="stage-card"><div class="stage-head"><span class="stage-num">2</span><span class="stage-title">Tokenisasi</span></div><div class="stage-body">Pemecahan kalimat menjadi token kata / subword.</div></div>
+        <div class="stage-card"><div class="stage-head"><span class="stage-num">3</span><span class="stage-title">Pemetaan ID &amp; Padding</span></div><div class="stage-body">Konversi token ke indeks bilangan bulat (maxlen 20).</div></div>
+        <div class="stage-card"><div class="stage-head"><span class="stage-num">4</span><span class="stage-title">Encoding Vektor Konteks</span></div><div class="stage-body">BiLSTM Encoder (2×256 unit) atau OPUS-MT Encoder.</div></div>
+        <div class="stage-card"><div class="stage-head"><span class="stage-num">5</span><span class="stage-title">Decoding &amp; Attention</span></div><div class="stage-body">Pembangkitan token target langkah demi langkah.</div></div>
+        <div class="stage-card"><div class="stage-head"><span class="stage-num">6</span><span class="stage-title">Detokenisasi &amp; Output Akhir</span></div><div class="stage-body">Penggabungan token menjadi kalimat utuh yang rapi.</div></div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box"><div class="metric-val" id="mTokens">0</div><div class="metric-lbl">Token Sumber</div></div>
+        <div class="metric-box"><div class="metric-val">8,97M</div><div class="metric-lbl">Param BiLSTM</div></div>
+        <div class="metric-box"><div class="metric-val" id="mDir">&lt;2id&gt;</div><div class="metric-lbl">Tag Arah</div></div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
